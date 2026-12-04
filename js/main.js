@@ -69,25 +69,57 @@
     // Initialize YouTube clock audio & start-page theme tune
     CD.audio.initYouTubeClock();
     const themeBtn = document.getElementById('btn-theme-toggle');
+    const themeBar = document.getElementById('lobby-theme-bar');
+    const themeStatus = document.getElementById('theme-bar-status');
+    const introSplash = document.getElementById('intro-splash');
+
     CD.audio.onThemeStateChange = (playing, blocked) => {
+      if (themeBar) themeBar.classList.toggle('playing', !!playing);
+      if (themeStatus) {
+        themeStatus.textContent = playing
+          ? 'Countdown Studio Theme · Now Playing'
+          : blocked
+            ? 'Countdown Studio Theme · Click Play to Start'
+            : 'Countdown Studio Theme · Paused';
+      }
       if (!themeBtn) return;
       if (playing) {
-        themeBtn.textContent = '♫ Theme: Playing';
+        themeBtn.textContent = '❚❚ Pause Theme';
         themeBtn.classList.add('btn-gold');
         themeBtn.classList.remove('btn-ghost');
-      } else if (blocked) {
-        themeBtn.textContent = '♫ Click to Play Theme';
-        themeBtn.classList.remove('btn-gold');
-        themeBtn.classList.add('btn-ghost');
       } else {
         themeBtn.textContent = '♫ Play Theme';
         themeBtn.classList.remove('btn-gold');
         themeBtn.classList.add('btn-ghost');
       }
     };
+
     if (themeBtn) {
-      themeBtn.addEventListener('click', () => CD.audio.toggleTheme());
+      themeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        CD.audio.init();
+        CD.audio.toggleTheme();
+      });
     }
+
+    const enterStudio = () => {
+      if (!introSplash || introSplash.classList.contains('dismissed')) return;
+      introSplash.classList.add('dismissed');
+      CD.audio.init();
+      CD.audio.playTheme();
+    };
+
+    if (introSplash) {
+      introSplash.addEventListener('click', enterStudio);
+      document.addEventListener('keydown', (e) => {
+        if (!introSplash.classList.contains('dismissed') && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          enterStudio();
+        }
+      });
+    }
+
+    // Also attempt immediate playback on load (plays right away where browser permits)
     CD.audio.playTheme();
 
     // Wire up header, modals, lobby controls, and global keyboard shortcuts
@@ -109,15 +141,16 @@
      STATIC HEADER, MODAL & MIXER CONTROLS
      ------------------------------------------------------------------------ */
   function bindStaticControls() {
-    document.getElementById('brand-home-btn').addEventListener('click', () => {
+    const openLobby = () => {
       CD.audio.playClick();
       CD.ui.openModal('modal-lobby');
-    });
+      if (!CD.clock.running) {
+        CD.audio.playTheme();
+      }
+    };
 
-    document.getElementById('btn-open-lobby').addEventListener('click', () => {
-      CD.audio.playClick();
-      CD.ui.openModal('modal-lobby');
-    });
+    document.getElementById('brand-home-btn').addEventListener('click', openLobby);
+    document.getElementById('btn-open-lobby').addEventListener('click', openLobby);
 
     document.getElementById('btn-open-stats').addEventListener('click', () => {
       CD.audio.playClick();
@@ -269,7 +302,7 @@
      MATCH LIFECYCLE
      ------------------------------------------------------------------------ */
   function startNewMatch() {
-    CD.audio.stopTheme();
+    CD.audio.fadeOutTheme(350);
     CD.clock.stop();
     clearBuzzTimer();
     state.scores = { p1: 0, p2: 0 };
@@ -1881,8 +1914,8 @@
      ------------------------------------------------------------------------ */
   function bindKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-      // Ignore shortcuts while any modal is open
-      if (document.querySelector('.modal-backdrop.open')) return;
+      // Ignore shortcuts while intro splash or any modal is open
+      if (document.querySelector('#intro-splash:not(.dismissed)') || document.querySelector('.modal-backdrop.open')) return;
 
       const activeTag = document.activeElement ? document.activeElement.tagName : '';
       const isInputFocused = activeTag === 'INPUT' || activeTag === 'TEXTAREA';

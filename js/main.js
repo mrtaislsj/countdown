@@ -66,6 +66,30 @@
     CD.clock.bindElements();
     CD.fx.init();
 
+    // Initialize YouTube clock audio & start-page theme tune
+    CD.audio.initYouTubeClock();
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    CD.audio.onThemeStateChange = (playing, blocked) => {
+      if (!themeBtn) return;
+      if (playing) {
+        themeBtn.textContent = '♫ Theme: Playing';
+        themeBtn.classList.add('btn-gold');
+        themeBtn.classList.remove('btn-ghost');
+      } else if (blocked) {
+        themeBtn.textContent = '♫ Click to Play Theme';
+        themeBtn.classList.remove('btn-gold');
+        themeBtn.classList.add('btn-ghost');
+      } else {
+        themeBtn.textContent = '♫ Play Theme';
+        themeBtn.classList.remove('btn-gold');
+        themeBtn.classList.add('btn-ghost');
+      }
+    };
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => CD.audio.toggleTheme());
+    }
+    CD.audio.playTheme();
+
     // Wire up header, modals, lobby controls, and global keyboard shortcuts
     bindStaticControls();
     bindLobbyControls();
@@ -245,6 +269,7 @@
      MATCH LIFECYCLE
      ------------------------------------------------------------------------ */
   function startNewMatch() {
+    CD.audio.stopTheme();
     CD.clock.stop();
     clearBuzzTimer();
     state.scores = { p1: 0, p2: 0 };

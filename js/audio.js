@@ -1,11 +1,17 @@
 /* ==========================================================================
-   COUNTDOWN — PROCEDURAL WEB AUDIO API STUDIO SYNTHESIZER & SFX ENGINE
+   COUNTDOWN — STUDIO AUDIO ENGINE
+   Combines:
+   1. Start-page Theme Tune (audio/Countdown.mp3)
+   2. Countdown Clock Video Audio (YouTube IFrame API: 2JVwo3D72cc)
+   3. Procedural Web Audio API SFX & fallback clock synthesizer
    ========================================================================== */
 (function (global) {
   'use strict';
   const CD = (global.CD = global.CD || {});
 
   const STORAGE_KEY = 'countdown_audio_settings_v1';
+  const THEME_SRC = 'audio/Countdown.mp3';
+  const CLOCK_YT_VIDEO_ID = '2JVwo3D72cc';
 
   class StudioAudio {
     constructor() {
@@ -14,6 +20,20 @@
       this.clockGain = null;
       this.sfxGain = null;
       this.settings = this._loadSettings();
+
+      // Start-page HTML5 theme tune
+      this.themeAudio = null;
+      this.themeDesired = false;
+      this.themePlaying = false;
+      this._gestureArmed = false;
+      this.onThemeStateChange = null;
+
+      // YouTube IFrame API clock audio
+      this.ytPlayer = null;
+      this.ytReady = false;
+      this.ytFailed = false;
+      this.ytClockActive = false;
+      this._ytPendingPlay = false;
     }
 
     _loadSettings() {
@@ -21,12 +41,12 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           return Object.assign(
-            { master: 0.75, clock: 0.75, sfx: 0.85, muted: false },
+            { master: 0.75, clock: 0.8, sfx: 0.85, muted: false },
             JSON.parse(raw)
           );
         }
       } catch (_) {}
-      return { master: 0.75, clock: 0.75, sfx: 0.85, muted: false };
+      return { master: 0.75, clock: 0.8, sfx: 0.85, muted: false };
     }
 
     _saveSettings() {
@@ -57,12 +77,30 @@
     }
 
     _applyGains() {
-      if (!this.ctx) return;
-      const now = this.ctx.currentTime;
       const m = this.settings.muted ? 0 : this.settings.master;
-      this.masterGain.gain.setTargetAtTime(m, now, 0.015);
-      this.clockGain.gain.setTargetAtTime(this.settings.clock, now, 0.015);
-      this.sfxGain.gain.setTargetAtTime(this.settings.sfx, now, 0.015);
+
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.setTargetAtTime(m, now, 0.015);
+        this.clockGain.gain.setTargetAtTime(this.settings.clock, now, 0.015);
+        this.sfxGain.gain.setTargetAtTime(this.settings.sfx, now, 0.015);
+      }
+
+      if (this.themeAudio) {
+        this.themeAudio.muted = this.settings.muted;
+        this.themeAudio.volume = Math.max(0, Math.min(1, m * 0.9));
+      }
+
+      if (this.ytPlayer && this.ytReady) {
+        try {
+          if (this.settings.muted || m <= 0.001) {
+            this.ytPlayer.mute();
+          } else {
+            this.ytPlayer.unMute();
+            this.ytPlayer.setVolume(Math.round(Math.max(0, Math.min(1, m * this.settings.clock)) * 100));
+          }
+        } catch (_) {}
+      }
     }
 
     updateSettings(partial) {
@@ -78,6 +116,222 @@
       return this.settings.muted;
     }
 
+    /* ----------------------------------------------------------------------
+       START-PAGE THEME TUNE (audio/Countdown.mp3)
+       ---------------------------------------------------------------------- */
+    _ensureThemeAudio() {
+      if (this.themeAudio) return this.themeAudio;
+      const el = new Audio(THEME_SRC);
+      el.loop = true;
+      el.preload = 'auto';
+      el.addEventListener('play', () => {
+        this.themePlaying = true;
+        if (this.onThemeStateChange) this.onThemeStateChange(true);
+      });
+      el.addEventListener('pause', () => {
+        this.themePlaying = false;
+        if (this.onThemeStateChange) this.onThemeStateChange(false);
+      });
+      this.themeAudio = el;
+      this._applyGains();
+      return el;
+    }
+
+    playTheme() {
+      this.themeDesired = true;
+      const el = this._ensureThemeAudio();
+      this._applyGains();
+
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          // Browser blocked autoplay before user gesture; arm one-time unlock
+          this._armThemeAutoplayUnlock();
+          if (this.onThemeStateChange) this.onThemeStateChange(false, true);
+        });
+      }
+    }
+
+    _armThemeAutoplayUnlock() {
+      if (this._gestureArmed) return;
+      this._gestureArmed = true;
+      const unlock = () => {
+        this._gestureArmed = false;
+        document.removeEventListener('pointerdown', unlock, true);
+        document.removeEventListener('keydown', unlock, true);
+        if (this.themeDesired && this.themeAudio && this.themeAudio.paused) {
+          this.themeAudio.play().catch(() => {});
+        }
+      };
+      document.addEventListener('pointerdown', unlock, true);
+      document.addEventListener('keydown', unlock, true);
+    }
+
+    stopTheme() {
+      this.themeDesired = false;
+      if (this.themeAudio) {
+        try {
+          this.themeAudio.pause();
+          this.themeAudio.currentTime = 0;
+        } catch (_) {}
+      }
+      this.themePlaying = false;
+      if (this.onThemeStateChange) this.onThemeStateChange(false, false);
+    }
+
+    toggleTheme() {
+      if (this.themePlaying) {
+        this.stopTheme();
+        return false;
+      }
+      this.playTheme();
+      return true;
+    }
+
+    /* ----------------------------------------------------------------------
+       YOUTUBE IFRAME API CLOCK AUDIO (https://www.youtube.com/watch?v=2JVwo3D72cc)
+       ---------------------------------------------------------------------- */
+    initYouTubeClock() {
+      if (this.ytPlayer || this.ytFailed) return;
+      if (typeof document === 'undefined') return;
+
+      const createPlayer = () => {
+        if (this.ytPlayer || !global.YT || !global.YT.Player) return;
+        const container = document.getElementById('yt-clock-player');
+        if (!container) return;
+
+        try {
+          this.ytPlayer = new global.YT.Player('yt-clock-player', {
+            height: '200',
+            width: '200',
+            videoId: CLOCK_YT_VIDEO_ID,
+            playerVars: {
+              autoplay: 0,
+              controls: 0,
+              disablekb: 1,
+              fs: 0,
+              modestbranding: 1,
+              rel: 0,
+              playsinline: 1,
+              origin: global.location && global.location.origin && global.location.origin.startsWith('http')
+                ? global.location.origin
+                : undefined
+            },
+            events: {
+              onReady: () => {
+                this.ytReady = true;
+                this._applyGains();
+                if (this._ytPendingPlay) {
+                  this._ytPendingPlay = false;
+                  this.startClockAudio();
+                }
+              },
+              onStateChange: (ev) => {
+                // If timer is longer than video (e.g., 45s/60s) and video ended while still running, loop it
+                if (ev && ev.data === 0 && this.ytClockActive) {
+                  try {
+                    this.ytPlayer.seekTo(0, true);
+                    this.ytPlayer.playVideo();
+                  } catch (_) {}
+                }
+              },
+              onError: () => {
+                this.ytFailed = true;
+                this.ytClockActive = false;
+              }
+            }
+          });
+        } catch (_) {
+          this.ytFailed = true;
+        }
+      };
+
+      if (global.YT && global.YT.Player) {
+        createPlayer();
+        return;
+      }
+
+      const prevReady = global.onYouTubeIframeAPIReady;
+      global.onYouTubeIframeAPIReady = () => {
+        if (typeof prevReady === 'function') prevReady();
+        createPlayer();
+      };
+
+      if (!document.getElementById('yt-iframe-api-script')) {
+        const tag = document.createElement('script');
+        tag.id = 'yt-iframe-api-script';
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        tag.onerror = () => {
+          this.ytFailed = true;
+        };
+        document.head.appendChild(tag);
+      }
+    }
+
+    startClockAudio() {
+      this.ytClockActive = true;
+      if (this.ytFailed) return false;
+      if (!this.ytReady || !this.ytPlayer) {
+        this._ytPendingPlay = true;
+        return false;
+      }
+      try {
+        this._applyGains();
+        this.ytPlayer.seekTo(0, true);
+        this.ytPlayer.playVideo();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    pauseClockAudio() {
+      this._ytPendingPlay = false;
+      if (this.ytPlayer && this.ytReady) {
+        try {
+          this.ytPlayer.pauseVideo();
+        } catch (_) {}
+      }
+    }
+
+    resumeClockAudio() {
+      if (!this.ytClockActive) return;
+      if (this.ytPlayer && this.ytReady && !this.ytFailed) {
+        try {
+          this._applyGains();
+          this.ytPlayer.playVideo();
+        } catch (_) {}
+      }
+    }
+
+    stopClockAudio() {
+      this.ytClockActive = false;
+      this._ytPendingPlay = false;
+      if (this.ytPlayer && this.ytReady) {
+        try {
+          this.ytPlayer.pauseVideo();
+          this.ytPlayer.seekTo(0, true);
+        } catch (_) {}
+      }
+    }
+
+    isClockVideoPlaying() {
+      if (!this.ytPlayer || !this.ytReady || this.ytFailed || !this.ytClockActive) {
+        return false;
+      }
+      try {
+        // YT.PlayerState: PLAYING = 1, BUFFERING = 3
+        const st = this.ytPlayer.getPlayerState();
+        return st === 1 || st === 3;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    /* ----------------------------------------------------------------------
+       PROCEDURAL WEB AUDIO SFX & FALLBACK CLOCK SYNTHESIZER
+       ---------------------------------------------------------------------- */
     _playTone(freq, duration, type, volume, targetNode, delay = 0, slideTo = null) {
       if (!this.init()) return;
       const now = this.ctx.currentTime + delay;
@@ -126,42 +380,36 @@
       src.start(now);
     }
 
-    // Tactile card flip clack
     playTileFlip(pitchOffset = 0) {
       this._playNoise(0.055, 1650 + pitchOffset * 60, 0.24, this.sfxGain);
       this._playTone(320 + pitchOffset * 18, 0.07, 'triangle', 0.14, this.sfxGain, 0, 190);
     }
 
-    // Soft studio button click
     playClick() {
       this._playTone(540, 0.045, 'sine', 0.1, this.sfxGain, 0, 420);
     }
 
-    // Mechanical target digit roll tick
     playReelTick() {
       this._playNoise(0.022, 2400, 0.14, this.sfxGain);
       this._playTone(760, 0.025, 'square', 0.04, this.sfxGain);
     }
 
-    // Target locked chord
     playTargetLock() {
       this._playTone(392.0, 0.22, 'triangle', 0.18, this.sfxGain, 0);
       this._playTone(523.25, 0.3, 'triangle', 0.2, this.sfxGain, 0.07);
     }
 
-    // Classic broadcast clock cadence beat (called once per second while clock runs)
+    // Fallback synthesized clock cadence (used automatically only if YouTube clock audio is offline/unavailable)
     playClockBeat(secondsElapsed, totalDuration) {
+      if (this.isClockVideoPlaying()) return;
       if (!this.init()) return;
       const remaining = Math.max(0, totalDuration - secondsElapsed);
       const isFinal5 = remaining <= 5 && remaining > 0;
       const isEven = secondsElapsed % 2 === 0;
 
-      // Mechanical clock tick-tock
       this._playNoise(0.028, isEven ? 2200 : 1750, isFinal5 ? 0.24 : 0.15, this.clockGain);
       this._playTone(isEven ? 920 : 740, 0.032, 'triangle', isFinal5 ? 0.12 : 0.07, this.clockGain);
 
-      // Rhythmic broadcast electric-marimba studio motif (4-bar harmonic pulse)
-      // Inspired by television game-show tension pacing
       const motif = [
         261.63, 329.63, 392.00, 329.63,
         293.66, 349.23, 440.00, 349.23,
@@ -171,24 +419,20 @@
       const note = motif[secondsElapsed % motif.length];
       this._playTone(note, 0.22, 'sine', isFinal5 ? 0.14 : 0.09, this.clockGain, 0.01);
 
-      // Warm sub-bass pulse on even beats
       if (isEven) {
         const bass = (Math.floor(secondsElapsed / 4) % 2 === 0) ? 130.81 : 146.83;
         this._playTone(bass, 0.34, 'triangle', 0.085, this.clockGain, 0.0);
       }
 
-      // Final 5-second broadcast tension crescendo
       if (isFinal5) {
-        const step = 5 - remaining; // 0..4
+        const step = 5 - remaining;
         const tensionFreq = 440 * Math.pow(2, (step * 2) / 12);
         this._playTone(tensionFreq, 0.18, 'triangle', 0.13, this.clockGain, 0.02);
-        // Half-beat secondary tick
         this._playNoise(0.02, 2600, 0.14, this.clockGain, 0.5);
         this._playTone(tensionFreq * 1.25, 0.12, 'sine', 0.08, this.clockGain, 0.5);
       }
     }
 
-    // End-of-round classic studio resolution gong
     playTimeUp() {
       this._playTone(261.63, 0.95, 'triangle', 0.22, this.clockGain, 0);
       this._playTone(329.63, 0.95, 'triangle', 0.18, this.clockGain, 0.03);
@@ -197,27 +441,23 @@
       this._playNoise(0.18, 900, 0.16, this.clockGain, 0);
     }
 
-    // Conundrum dramatic buzzer
     playBuzzer() {
       this._playTone(185, 0.38, 'sawtooth', 0.2, this.sfxGain, 0);
       this._playTone(277.18, 0.38, 'square', 0.13, this.sfxGain, 0);
       this._playTone(370, 0.32, 'triangle', 0.14, this.sfxGain, 0.04);
     }
 
-    // Positive validation chime
     playSuccess() {
       this._playTone(523.25, 0.16, 'triangle', 0.16, this.sfxGain, 0);
       this._playTone(659.25, 0.18, 'triangle', 0.18, this.sfxGain, 0.09);
       this._playTone(783.99, 0.34, 'triangle', 0.2, this.sfxGain, 0.18);
     }
 
-    // Invalid word / illegal arithmetic buzz
     playError() {
       this._playTone(170, 0.22, 'sawtooth', 0.14, this.sfxGain, 0, 130);
       this._playTone(145, 0.24, 'triangle', 0.14, this.sfxGain, 0.08, 110);
     }
 
-    // 9-letter word / Exact numbers / Match Victory fanfare!
     playFanfare() {
       const notes = [
         [523.25, 0.00, 0.16],

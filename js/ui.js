@@ -125,6 +125,7 @@
       if (this.stateEl) this.stateEl.textContent = 'CLOCK RUNNING';
       this.running = true;
       this.lastTimestamp = performance.now();
+      CD.audio.startClockAudio();
       this._loop(this.lastTimestamp);
     }
 
@@ -137,6 +138,7 @@
       if (this.stateEl) this.stateEl.textContent = 'CLOCK RUNNING';
       this.running = true;
       this.lastTimestamp = performance.now();
+      CD.audio.resumeClockAudio();
       this._loop(this.lastTimestamp);
     }
 
@@ -146,6 +148,7 @@
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      CD.audio.pauseClockAudio();
       if (this.stageEl) {
         this.stageEl.classList.remove('running');
         if (isBuzz) this.stageEl.classList.add('buzzed');
@@ -159,6 +162,7 @@
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      CD.audio.stopClockAudio();
     }
 
     _loop(now) {
@@ -177,12 +181,14 @@
         this.elapsed = this.duration;
         this.running = false;
         this.render(this.elapsed);
+        const wasVideo = CD.audio.isClockVideoPlaying();
+        CD.audio.stopClockAudio();
         if (this.stageEl) {
           this.stageEl.classList.remove('running', 'warning');
           this.stageEl.classList.add('expired');
         }
         if (this.stateEl) this.stateEl.textContent = 'TIME UP';
-        CD.audio.playTimeUp();
+        if (!wasVideo) CD.audio.playTimeUp();
         if (this.onComplete) this.onComplete();
         return;
       }

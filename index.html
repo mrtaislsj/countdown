@@ -222,6 +222,9 @@
     </footer>
   </div>
 
+  <!-- Preloaded Theme Tune Audio Element -->
+  <audio id="theme-audio-el" src="audio/Countdown.mp3" preload="auto" loop></audio>
+
   <!-- Offscreen YouTube Clock Audio Player Host -->
   <div id="yt-clock-host" aria-hidden="true" style="position:fixed; left:-9999px; top:-9999px; width:200px; height:200px; opacity:0.001; pointer-events:none; overflow:hidden;">
     <div id="yt-clock-player"></div>
@@ -229,6 +232,28 @@
 
   <!-- Toast Banner -->
   <div class="studio-toast" id="studio-toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================================================================
+       BROADCAST OPENING TITLE SPLASH (GUARANTEES BROWSER AUDIO UNLOCK)
+       ================================================================== -->
+  <div class="intro-splash" id="intro-splash" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="intro-card">
+      <div class="intro-emblem" aria-hidden="true">
+        <span class="intro-hand"></span>
+      </div>
+      <h2 class="intro-title" id="intro-title">COUNTDOWN</h2>
+      <div class="intro-subtitle">Studio Broadcast Edition</div>
+      <p class="intro-desc">
+        Letters, Numbers &amp; the Crucial Conundrum with the authentic studio theme and 30-second countdown clock.
+      </p>
+      <div class="intro-actions">
+        <button type="button" class="btn btn-gold btn-lg" id="btn-enter-studio">
+          &#9654; Enter Studio &amp; Play Theme
+        </button>
+        <span class="intro-hint">Click anywhere or press Space / Enter to start the intro theme</span>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================================================================
        MODAL 1: STUDIO LOBBY / NEW SHOW SETUP
@@ -240,10 +265,17 @@
           <h2 class="modal-title" id="lobby-title">Studio Broadcast Setup</h2>
           <p class="modal-subtitle">Choose your match format, challenger, and studio clock before going live.</p>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="Toggle Countdown Theme Tune">♫ Theme Tune</button>
-          <button class="modal-close" data-close-modal="modal-lobby" aria-label="Close">&times;</button>
+        <button class="modal-close" data-close-modal="modal-lobby" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="theme-bar" id="lobby-theme-bar">
+        <div class="theme-bar-left">
+          <div class="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span class="theme-bar-title" id="theme-bar-status">Countdown Studio Theme · Ready</span>
         </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="Toggle Countdown Theme Tune">&#9835; Play Theme</button>
       </div>
 
       <div class="setup-section">

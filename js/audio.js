@@ -26,6 +26,7 @@
       this.themeDesired = false;
       this.themePlaying = false;
       this._gestureArmed = false;
+      this._fadeTimer = null;
       this.onThemeStateChange = null;
 
       // YouTube IFrame API clock audio
@@ -34,6 +35,7 @@
       this.ytFailed = false;
       this.ytClockActive = false;
       this._ytPendingPlay = false;
+      this._ytGraceUntil = 0;
     }
 
     _loadSettings() {
@@ -121,16 +123,17 @@
        ---------------------------------------------------------------------- */
     _ensureThemeAudio() {
       if (this.themeAudio) return this.themeAudio;
-      const el = new Audio(THEME_SRC);
+      const existing = typeof document !== 'undefined' ? document.getElementById('theme-audio-el') : null;
+      const el = existing || new Audio(THEME_SRC);
       el.loop = true;
       el.preload = 'auto';
       el.addEventListener('play', () => {
         this.themePlaying = true;
-        if (this.onThemeStateChange) this.onThemeStateChange(true);
+        if (this.onThemeStateChange) this.onThemeStateChange(true, false);
       });
       el.addEventListener('pause', () => {
         this.themePlaying = false;
-        if (this.onThemeStateChange) this.onThemeStateChange(false);
+        if (this.onThemeStateChange) this.onThemeStateChange(false, false);
       });
       this.themeAudio = el;
       this._applyGains();
@@ -138,14 +141,27 @@
     }
 
     playTheme() {
+      if (this._fadeTimer) {
+        clearInterval(this._fadeTimer);
+        this._fadeTimer = null;
+      }
       this.themeDesired = true;
       const el = this._ensureThemeAudio();
       this._applyGains();
 
+      if (!el.paused) {
+        this.themePlaying = true;
+        if (this.onThemeStateChange) this.onThemeStateChange(true, false);
+        return;
+      }
+
       const p = el.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          // Browser blocked autoplay before user gesture; arm one-time unlock
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.themePlaying = true;
+          if (this.onThemeStateChange) this.onThemeStateChange(true, false);
+        }).catch(() => {
+          // Browser blocked autoplay before user gesture; arm clean unlock
           this._armThemeAutoplayUnlock();
           if (this.onThemeStateChange) this.onThemeStateChange(false, true);
         });
@@ -155,19 +171,29 @@
     _armThemeAutoplayUnlock() {
       if (this._gestureArmed) return;
       this._gestureArmed = true;
-      const unlock = () => {
+      const unlock = (e) => {
+        // Ignore direct clicks on theme toggle or Go Live so we never race their own handlers
+        if (e && e.target && e.target.closest) {
+          if (e.target.closest('#btn-theme-toggle') || e.target.closest('#btn-start-show')) {
+            return;
+          }
+        }
         this._gestureArmed = false;
-        document.removeEventListener('pointerdown', unlock, true);
+        document.removeEventListener('click', unlock, true);
         document.removeEventListener('keydown', unlock, true);
         if (this.themeDesired && this.themeAudio && this.themeAudio.paused) {
           this.themeAudio.play().catch(() => {});
         }
       };
-      document.addEventListener('pointerdown', unlock, true);
+      document.addEventListener('click', unlock, true);
       document.addEventListener('keydown', unlock, true);
     }
 
     stopTheme() {
+      if (this._fadeTimer) {
+        clearInterval(this._fadeTimer);
+        this._fadeTimer = null;
+      }
       this.themeDesired = false;
       if (this.themeAudio) {
         try {
@@ -176,11 +202,38 @@
         } catch (_) {}
       }
       this.themePlaying = false;
+      this._applyGains();
       if (this.onThemeStateChange) this.onThemeStateChange(false, false);
     }
 
+    fadeOutTheme(durationMs = 360) {
+      if (!this.themeAudio || this.themeAudio.paused) {
+        this.stopTheme();
+        return;
+      }
+      if (this._fadeTimer) clearInterval(this._fadeTimer);
+      this.themeDesired = false;
+      const startVol = this.themeAudio.volume;
+      const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      this._fadeTimer = setInterval(() => {
+        if (!this.themeAudio) {
+          clearInterval(this._fadeTimer);
+          this._fadeTimer = null;
+          return;
+        }
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const frac = Math.max(0, 1 - (now - startTime) / durationMs);
+        this.themeAudio.volume = startVol * frac;
+        if (frac <= 0) {
+          clearInterval(this._fadeTimer);
+          this._fadeTimer = null;
+          this.stopTheme();
+        }
+      }, 25);
+    }
+
     toggleTheme() {
-      if (this.themePlaying) {
+      if (this.themeAudio && !this.themeAudio.paused) {
         this.stopTheme();
         return false;
       }
@@ -205,6 +258,7 @@
             height: '200',
             width: '200',
             videoId: CLOCK_YT_VIDEO_ID,
+            host: 'https://www.youtube.com',
             playerVars: {
               autoplay: 0,
               controls: 0,
@@ -272,6 +326,7 @@
     startClockAudio() {
       this.ytClockActive = true;
       if (this.ytFailed) return false;
+      this._ytGraceUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 1600;
       if (!this.ytReady || !this.ytPlayer) {
         this._ytPendingPlay = true;
         return false;
@@ -297,6 +352,7 @@
 
     resumeClockAudio() {
       if (!this.ytClockActive) return;
+      this._ytGraceUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 1200;
       if (this.ytPlayer && this.ytReady && !this.ytFailed) {
         try {
           this._applyGains();
@@ -308,6 +364,7 @@
     stopClockAudio() {
       this.ytClockActive = false;
       this._ytPendingPlay = false;
+      this._ytGraceUntil = 0;
       if (this.ytPlayer && this.ytReady) {
         try {
           this.ytPlayer.pauseVideo();
@@ -319,6 +376,10 @@
     isClockVideoPlaying() {
       if (!this.ytPlayer || !this.ytReady || this.ytFailed || !this.ytClockActive) {
         return false;
+      }
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now < this._ytGraceUntil) {
+        return true;
       }
       try {
         // YT.PlayerState: PLAYING = 1, BUFFERING = 3

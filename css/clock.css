@@ -1,0 +1,187 @@
+/* ==========================================================================
+   COUNTDOWN — ICONIC 30-SECOND STUDIO CLOCK
+   ========================================================================== */
+
+.clock-stage {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  user-select: none;
+}
+
+/* Outer Brushed-Gold Studio Bezel Shadow */
+.clock-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 28px rgba(2, 6, 18, 0.72));
+}
+
+.clock-bezel-outer {
+  fill: url(#bezelGoldGrad);
+  stroke: rgba(255, 245, 200, 0.35);
+  stroke-width: 1.2;
+}
+
+.clock-bezel-inner {
+  fill: #0b1933;
+  stroke: #7a5c1d;
+  stroke-width: 1.5;
+}
+
+.clock-face {
+  fill: url(#clockFaceGrad);
+}
+
+.clock-ring-guide {
+  fill: none;
+  stroke: rgba(14, 37, 77, 0.14);
+  stroke-width: 1;
+}
+
+/* Sweeping Progress Wedge */
+.clock-sweep-wedge {
+  fill: rgba(25, 86, 184, 0.24);
+  transition: fill 0.35s ease;
+}
+
+.clock-stage.warning .clock-sweep-wedge {
+  fill: rgba(217, 67, 59, 0.34);
+}
+
+.clock-stage.expired .clock-sweep-wedge {
+  fill: rgba(217, 67, 59, 0.44);
+}
+
+/* Outer Arc Track */
+.clock-progress-arc {
+  fill: none;
+  stroke: #1b56ba;
+  stroke-width: 6;
+  stroke-linecap: butt;
+  transition: stroke 0.3s ease;
+}
+
+.clock-stage.warning .clock-progress-arc,
+.clock-stage.expired .clock-progress-arc {
+  stroke: #d9433b;
+}
+
+/* Tick Marks & Pips */
+.clock-tick-minor {
+  stroke: rgba(12, 29, 61, 0.42);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.clock-tick-major {
+  stroke: #0c2149;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.clock-tick-danger {
+  stroke: #c43129;
+  stroke-width: 3;
+}
+
+.clock-num {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  fill: #102650;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Center Brand Stamp on Dial */
+.clock-dial-brand {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  fill: rgba(14, 37, 77, 0.42);
+  text-anchor: middle;
+}
+
+/* Mechanical Sweeping Hand */
+.clock-hand-group {
+  transform-origin: 120px 120px;
+  will-change: transform;
+}
+
+.clock-hand-shadow {
+  fill: rgba(0, 0, 0, 0.22);
+  transform: translate(2px, 3px);
+}
+
+.clock-hand-blade {
+  fill: #0d2148;
+  stroke: #f4f1e6;
+  stroke-width: 0.7;
+}
+
+.clock-stage.warning .clock-hand-blade,
+.clock-stage.expired .clock-hand-blade {
+  fill: #b8241c;
+}
+
+.clock-hub-outer {
+  fill: url(#bezelGoldGrad);
+  stroke: #0d2148;
+  stroke-width: 1.4;
+}
+
+.clock-hub-inner {
+  fill: #0d2148;
+}
+
+/* Digital Studio Readout Below Clock */
+.clock-readout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 14px;
+  background: var(--studio-void);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+}
+
+.clock-state-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.clock-stage.running + .clock-readout-bar .clock-state-label {
+  color: var(--studio-sky);
+}
+
+.clock-stage.warning + .clock-readout-bar .clock-state-label {
+  color: #ff8e88;
+}
+
+.clock-stage.buzzed + .clock-readout-bar .clock-state-label {
+  color: var(--gold-bright);
+}
+
+.clock-digital {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.clock-stage.warning + .clock-readout-bar .clock-digital,
+.clock-stage.expired + .clock-readout-bar .clock-digital {
+  color: #ff6b63;
+}

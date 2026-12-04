@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COUNTDOWN — Studio Broadcast Edition</title>
+  <meta name="description" content="Traditional TV-broadcast Countdown game with authentic UK weighted Letters rounds, Numbers rounds with interactive scratchpad and exact solver, and the Crucial Conundrum." />
+
+  <!-- Studio Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Modular Broadcast Stylesheets -->
+  <link rel="stylesheet" href="css/studio.css" />
+  <link rel="stylesheet" href="css/clock.css" />
+  <link rel="stylesheet" href="css/tiles.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <div class="studio-spotlight" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="studio-shell">
+    <!-- ================================================================
+         TOP BROADCAST HEADER & LIVE SCOREBOARD
+         ================================================================ -->
+    <header class="broadcast-header">
+      <div class="studio-brand" id="brand-home-btn" title="Open Studio Lobby">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="brand-hand"></span>
+        </div>
+        <div class="brand-text">
+          <h1>COUNTDOWN</h1>
+          <div class="brand-sub">Studio Broadcast Edition</div>
+        </div>
+      </div>
+
+      <section class="scoreboard-strip" aria-label="Match Scoreboard">
+        <div class="score-card p1" id="score-card-p1">
+          <div class="score-meta">
+            <span class="score-name" id="p1-name-display">Contestant 1</span>
+            <span class="score-role" id="p1-role-display">Challenger</span>
+          </div>
+          <div class="score-digits" id="p1-score-display">0</div>
+        </div>
+
+        <div class="round-center-badge">
+          <div class="round-label" id="header-round-label">STUDIO LOBBY</div>
+          <div class="round-pips" id="header-round-pips" aria-label="Round progress"></div>
+        </div>
+
+        <div class="score-card p2" id="score-card-p2">
+          <div class="score-meta">
+            <span class="score-name" id="p2-name-display">Eleanor</span>
+            <span class="score-role" id="p2-role-display">Club Regular</span>
+          </div>
+          <div class="score-digits" id="p2-score-display">0</div>
+        </div>
+      </section>
+
+      <nav class="header-controls" aria-label="Studio Controls">
+        <button class="icon-btn" id="btn-mute-quick" title="Toggle Mute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          <span id="mute-btn-label">Sound</span>
+        </button>
+        <button class="icon-btn" id="btn-open-mixer" title="Audio Mixer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+          <span>Mixer</span>
+        </button>
+        <button class="icon-btn" id="btn-open-stats" title="Octochamp Career Stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+          <span>Career</span>
+        </button>
+        <button class="icon-btn" id="btn-open-rules" title="Official Rules & Shortcuts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          <span>Rules</span>
+        </button>
+        <button class="icon-btn active" id="btn-open-lobby" title="New Match / Setup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <span>New Show</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- ================================================================
+         MAIN STUDIO BROADCAST STAGE
+         ================================================================ -->
+    <main class="studio-stage">
+      <!-- Primary Stage: Board + Interactive Action Desk -->
+      <section class="primary-stage">
+        <!-- Board Panel -->
+        <div class="stage-panel" id="board-panel">
+          <div class="stage-panel-header">
+            <div class="phase-title-group">
+              <span class="round-type-tag" id="round-type-tag">LETTERS</span>
+              <h2 class="phase-heading" id="phase-heading">Select Your Letters</h2>
+            </div>
+            <div class="phase-status-pill" id="phase-status-pill">0 / 9 tiles placed</div>
+          </div>
+
+          <!-- Numbers Target Mechanical Flip Display (visible in Numbers rounds) -->
+          <div class="numbers-top-row hidden" id="numbers-target-row">
+            <div class="target-label-block">
+              <span class="target-eyebrow">Target Total</span>
+              <span class="target-sub">Use +, −, ×, ÷ · Positive whole integers only</span>
+            </div>
+            <div class="target-display" id="target-display" aria-live="polite">
+              <div class="target-digit" id="target-d0">-</div>
+              <div class="target-digit" id="target-d1">-</div>
+              <div class="target-digit" id="target-d2">-</div>
+            </div>
+            <div class="target-distance-badge" id="target-distance-badge">STAND BY</div>
+          </div>
+
+          <!-- Classic Blue Tile Board -->
+          <div class="tile-board-frame">
+            <div class="tile-rail" id="tile-rail" aria-label="Game Tile Board"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Action Desk Panel -->
+        <div class="stage-panel action-desk" id="action-desk">
+          <!-- Populated dynamically per game phase by main.js -->
+        </div>
+      </section>
+
+      <!-- Side Broadcast Panel: Iconic Clock + Dictionary Corner -->
+      <aside class="side-stage">
+        <!-- Iconic 30-Second Clock Panel -->
+        <div class="stage-panel clock-panel">
+          <div class="clock-stage" id="clock-stage">
+            <svg class="clock-svg" viewBox="0 0 240 240" role="img" aria-label="Countdown 30-second studio clock">
+              <defs>
+                <linearGradient id="bezelGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f7dc94" />
+                  <stop offset="38%" stop-color="#d4a843" />
+                  <stop offset="72%" stop-color="#9e7420" />
+                  <stop offset="100%" stop-color="#e8c366" />
+                </linearGradient>
+                <radialGradient id="clockFaceGrad" cx="45%" cy="38%" r="65%">
+                  <stop offset="0%" stop-color="#fbf9f2" />
+                  <stop offset="72%" stop-color="#ece6d4" />
+                  <stop offset="100%" stop-color="#d7ceb5" />
+                </radialGradient>
+              </defs>
+
+              <!-- Outer Bezel & Rim -->
+              <circle cx="120" cy="120" r="114" class="clock-bezel-outer" />
+              <circle cx="120" cy="120" r="105" class="clock-bezel-inner" />
+
+              <!-- Ivory Porcelain Face -->
+              <circle cx="120" cy="120" r="98" class="clock-face" />
+              <circle cx="120" cy="120" r="56" class="clock-ring-guide" />
+
+              <!-- Dynamic Filled Sweep Wedge -->
+              <path id="clock-sweep-wedge" class="clock-sweep-wedge" d="" />
+
+              <!-- Outer Progress Arc -->
+              <circle
+                id="clock-progress-arc"
+                cx="120"
+                cy="120"
+                r="96"
+                class="clock-progress-arc"
+                transform="rotate(-90 120 120)"
+              />
+
+              <!-- Dial Ticks & Numerals (populated by ui.js) -->
+              <g id="clock-ticks-layer"></g>
+
+              <!-- Studio Brand Stamp -->
+              <text x="120" y="154" class="clock-dial-brand">COUNTDOWN</text>
+
+              <!-- Mechanical Sweeping Hand -->
+              <g id="clock-hand-group" class="clock-hand-group">
+                <polygon points="116,138 124,138 121.8,31 118.2,31" class="clock-hand-shadow" />
+                <polygon points="116,138 124,138 121.8,31 118.2,31" class="clock-hand-blade" />
+              </g>
+
+              <!-- Center Brass Hub -->
+              <circle cx="120" cy="120" r="10.5" class="clock-hub-outer" />
+              <circle cx="120" cy="120" r="4" class="clock-hub-inner" />
+            </svg>
+          </div>
+
+          <div class="clock-readout-bar">
+            <span class="clock-state-label" id="clock-state-label">STANDING BY</span>
+            <span class="clock-digital" id="clock-digital">30s</span>
+          </div>
+
+          <div class="clock-actions" id="clock-actions">
+            <button class="btn btn-ghost btn-sm hidden" id="btn-clock-pause">Pause</button>
+            <button class="btn btn-gold btn-sm hidden" id="btn-clock-finish">Finish Early</button>
+          </div>
+        </div>
+
+        <!-- Dictionary Corner & Live Studio Feed -->
+        <div class="stage-panel corner-panel">
+          <div class="corner-header">
+            <h3>Dictionary Corner</h3>
+            <span class="dict-badge" id="dict-word-count">Loading…</span>
+          </div>
+          <div class="corner-feed" id="corner-feed" aria-live="polite"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ================================================================
+         LOWER-THIRD BROADCAST CHYRON
+         ================================================================ -->
+    <footer class="broadcast-chyron">
+      <div class="chyron-live">
+        <span class="chyron-tag">ON AIR</span>
+        <span id="chyron-message">Welcome to Countdown Studio Broadcast Edition. Configure your show to begin.</span>
+      </div>
+      <div class="chyron-keys" id="chyron-keys">
+        <span class="kbd-hint"><kbd>V</kbd> Vowel</span>
+        <span class="kbd-hint"><kbd>C</kbd> Consonant</span>
+        <span class="kbd-hint"><kbd>Enter</kbd> Submit</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Banner -->
+  <div class="studio-toast" id="studio-toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================================================================
+       MODAL 1: STUDIO LOBBY / NEW SHOW SETUP
+       ================================================================== -->
+  <div class="modal-backdrop open" id="modal-lobby" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="lobby-title">Studio Broadcast Setup</h2>
+          <p class="modal-subtitle">Choose your match format, challenger, and studio clock before going live.</p>
+        </div>
+        <button class="modal-close" data-close-modal="modal-lobby" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">1. Match Format</span>
+        <div class="option-grid" id="setup-format-grid">
+          <button class="option-card selected" data-format="full">
+            <div class="option-card-title">Full 15-Round Show</div>
+            <div class="option-card-desc">Authentic TV order: 10 Letters, 4 Numbers &amp; Crucial Conundrum.</div>
+          </button>
+          <button class="option-card" data-format="quick">
+            <div class="option-card-title">Quick 6-Round Match</div>
+            <div class="option-card-desc">3 Letters, 2 Numbers &amp; 1 Conundrum — crisp 5-minute game.</div>
+          </button>
+          <button class="option-card" data-format="practice">
+            <div class="option-card-title">Practice Sandbox</div>
+            <div class="option-card-desc">Endless drills — jump straight into Letters, Numbers, or Conundrum.</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Practice Type Sub-Selector -->
+      <div class="setup-section hidden" id="practice-type-section">
+        <span class="setup-label">Practice Drill Mode</span>
+        <div class="option-grid" id="setup-practice-grid">
+          <button class="option-card selected" data-practice="letters">
+            <div class="option-card-title">Letters Only</div>
+            <div class="option-card-desc">Endless weighted 9-tile racks &amp; Dictionary Corner checks.</div>
+          </button>
+          <button class="option-card" data-practice="numbers">
+            <div class="option-card-title">Numbers Only</div>
+            <div class="option-card-desc">Endless arithmetic targets with exact/closest solver.</div>
+          </button>
+          <button class="option-card" data-practice="conundrum">
+            <div class="option-card-title">Conundrum Sprint</div>
+            <div class="option-card-desc">140 verified 9-letter anagrams against the buzzer.</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">2. Opponent Mode</span>
+        <div class="option-grid" id="setup-mode-grid">
+          <button class="option-card selected" data-mode="ai">
+            <div class="option-card-title">vs. AI Challenger</div>
+            <div class="option-card-desc">Compete for an 8-match Octochamp crown against studio AI.</div>
+          </button>
+          <button class="option-card" data-mode="solo">
+            <div class="option-card-title">Solo vs. Clock</div>
+            <div class="option-card-desc">Pure personal-best scoring against the 30-second clock.</div>
+          </button>
+          <button class="option-card" data-mode="p2">
+            <div class="option-card-title">2-Player Local</div>
+            <div class="option-card-desc">Pass-and-play declarations &amp; shared-keyboard buzzers (A vs L).</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Difficulty Sub-Selector -->
+      <div class="setup-section" id="ai-tier-section">
+        <span class="setup-label">AI Challenger Tier</span>
+        <div class="option-grid" id="setup-ai-grid">
+          <button class="option-card" data-ai="casual">
+            <div class="option-card-title">Arthur · Casual</div>
+            <div class="option-card-desc">5–6 letter words, relaxed numbers &amp; occasional Conundrum buzz.</div>
+          </button>
+          <button class="option-card selected" data-ai="club">
+            <div class="option-card-title">Eleanor · Club Player</div>
+            <div class="option-card-desc">Strong 6–7 letter player, reliable numbers &amp; sharp buzzer.</div>
+          </button>
+          <button class="option-card" data-ai="octochamp">
+            <div class="option-card-title">Julian · Octochamp</div>
+            <div class="option-card-desc">Ruthless 7–9 letter specialist &amp; near-exact arithmetic machine.</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">3. Studio Clock &amp; Contestant Names</span>
+        <div class="option-grid cols-4" id="setup-timer-grid" style="margin-bottom: 12px;">
+          <button class="option-card selected" data-timer="30">
+            <div class="option-card-title">30s Classic</div>
+            <div class="option-card-desc">Authentic TV clock</div>
+          </button>
+          <button class="option-card" data-timer="45">
+            <div class="option-card-title">45s Extended</div>
+            <div class="option-card-desc">Extra thinking room</div>
+          </button>
+          <button class="option-card" data-timer="60">
+            <div class="option-card-title">60s Relaxed</div>
+            <div class="option-card-desc">Leisurely studio pace</div>
+          </button>
+          <button class="option-card" data-timer="0">
+            <div class="option-card-title">Untimed</div>
+            <div class="option-card-desc">No clock pressure</div>
+          </button>
+        </div>
+
+        <div class="input-row">
+          <div>
+            <label for="input-p1-name" class="setup-label" style="font-size: 0.78rem;">Player 1 Name</label>
+            <input type="text" id="input-p1-name" class="studio-input" value="Challenger" maxlength="18" />
+          </div>
+          <div id="p2-name-wrap" class="hidden">
+            <label for="input-p2-name" class="setup-label" style="font-size: 0.78rem;">Player 2 Name</label>
+            <input type="text" id="input-p2-name" class="studio-input" value="Champion" maxlength="18" />
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button class="btn btn-gold btn-lg" id="btn-start-show">Go Live — Start Broadcast</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODAL 2: OCTOCHAMP CAREER & STATS
+       ================================================================== -->
+  <div class="modal-backdrop" id="modal-stats" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="stats-title">Octochamp Career &amp; Hall of Fame</h2>
+          <p class="modal-subtitle">Win 8 consecutive matches against studio AI to earn the coveted Octochamp Crown.</p>
+        </div>
+        <button class="modal-close" data-close-modal="modal-stats" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="octochamp-track">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong class="text-gold" style="font-family: var(--font-display); letter-spacing: 0.1em; font-size: 1.05rem;">OCTOCHAMP 8-MATCH RUN</strong>
+          <span id="octochamp-status-text" style="font-size: 0.8rem; color: var(--text-secondary);"></span>
+        </div>
+        <div class="octo-slots" id="octochamp-slots"></div>
+      </div>
+
+      <div class="stats-grid" id="stats-summary-grid"></div>
+
+      <div class="dict-corner-box">
+        <h3 class="dict-corner-heading">9-Letter Word Hall of Fame</h3>
+        <div class="word-chip-list" id="hall-of-fame-words"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 18px;">
+        <button class="btn btn-ghost btn-sm" id="btn-reset-stats">Reset Career Stats</button>
+        <button class="btn btn-primary" data-close-modal="modal-stats">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODAL 3: AUDIO STUDIO MIXER
+       ================================================================== -->
+  <div class="modal-backdrop" id="modal-mixer" role="dialog" aria-modal="true" aria-labelledby="mixer-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="mixer-title">Studio Audio Mixer</h2>
+          <p class="modal-subtitle">Procedural Web Audio API synthesizer — zero external audio dependencies.</p>
+        </div>
+        <button class="modal-close" data-close-modal="modal-mixer" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="mixer-row">
+        <div>
+          <strong>Master Volume</strong>
+          <div class="text-muted" style="font-size: 0.78rem;">Overall studio broadcast gain</div>
+        </div>
+        <input type="range" id="vol-master" min="0" max="1" step="0.05" value="0.75" />
+      </div>
+
+      <div class="mixer-row">
+        <div>
+          <strong>Clock &amp; Cadence</strong>
+          <div class="text-muted" style="font-size: 0.78rem;">30-second mechanical tick &amp; final-5 crescendo</div>
+        </div>
+        <input type="range" id="vol-clock" min="0" max="1" step="0.05" value="0.75" />
+      </div>
+
+      <div class="mixer-row">
+        <div>
+          <strong>Studio Sound Effects</strong>
+          <div class="text-muted" style="font-size: 0.78rem;">Tile flips, target lock, buzzers &amp; fanfares</div>
+        </div>
+        <input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="0.85" />
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 18px;">
+        <button class="btn btn-ghost" id="btn-test-audio">Test Studio Fanfare</button>
+        <button class="btn btn-primary" data-close-modal="modal-mixer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODAL 4: OFFICIAL COUNTDOWN RULES & SHORTCUTS
+       ================================================================== -->
+  <div class="modal-backdrop" id="modal-rules" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="rules-title">Official Countdown Rules</h2>
+          <p class="modal-subtitle">Classic television scoring, constraints, and studio keyboard controls.</p>
+        </div>
+        <button class="modal-close" data-close-modal="modal-rules" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="review-grid" style="margin-bottom: 14px;">
+        <div class="review-card">
+          <div class="review-card-top"><span>Letters Rounds (10 in Full Show)</span></div>
+          <p style="margin: 4px 0; font-size: 0.85rem; color: var(--text-secondary);">
+            Choose 9 letters from weighted Vowel &amp; Consonant stacks (minimum <strong>3 vowels</strong> and <strong>4 consonants</strong>).
+            Form the longest valid English word within 30 seconds. Only the longest valid word scores: <strong>1 point per letter</strong>, or <strong>18 points</strong> for a 9-letter word! Equal lengths both score.
+          </p>
+        </div>
+        <div class="review-card">
+          <div class="review-card-top"><span>Numbers Rounds (4 in Full Show)</span></div>
+          <p style="margin: 4px 0; font-size: 0.85rem; color: var(--text-secondary);">
+            Select 0 to 4 Large cards (25, 50, 75, 100) and the rest Small (1–10). Reach the 3-digit target using <code>+ − × ÷</code>.
+            Each card may be used once; all intermediate steps must be <strong>positive whole numbers</strong>.
+            Scoring: <strong>10 pts</strong> exact, <strong>7 pts</strong> within 5, <strong>5 pts</strong> within 10. Closest scores (ties both score).
+          </p>
+        </div>
+      </div>
+
+      <div class="review-card" style="margin-bottom: 14px;">
+        <div class="review-card-top"><span>The Crucial Conundrum (Final Round)</span></div>
+        <p style="margin: 4px 0; font-size: 0.85rem; color: var(--text-secondary);">
+          A 9-letter scrambled anagram appears on the board. Buzz in as soon as you spot the single 9-letter word!
+          Correct answer wins <strong>10 points</strong>. An incorrect guess locks you out while your opponent gets the remaining time on the clock.
+        </p>
+      </div>
+
+      <div class="dict-corner-box">
+        <h3 class="dict-corner-heading">Keyboard Controls</h3>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.82rem; color: var(--text-secondary);">
+          <div><kbd>V</kbd> / <kbd>C</kbd> — Pick Vowel / Consonant</div>
+          <div><kbd>A–Z</kbd> &amp; <kbd>Backspace</kbd> — Type letters directly</div>
+          <div><kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> — Numbers operators</div>
+          <div><kbd>Z</kbd> — Undo numbers calculation step</div>
+          <div><kbd>Space</kbd> or <kbd>A</kbd> — Player 1 Conundrum Buzz</div>
+          <div><kbd>L</kbd> — Player 2 Conundrum Buzz (2P Mode)</div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+        <button class="btn btn-primary" data-close-modal="modal-rules">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODAL 5: END-OF-MATCH BROADCAST SUMMARY & REPLAY
+       ================================================================== -->
+  <div class="modal-backdrop" id="modal-summary" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="summary-title">Full-Time Broadcast Summary</h2>
+          <p class="modal-subtitle" id="summary-subtitle">Final match result and round-by-round breakdown.</p>
+        </div>
+        <button class="modal-close" data-close-modal="modal-summary" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="summary-banner" class="dict-corner-box" style="margin-bottom: 14px; text-align: center;"></div>
+
+      <div class="summary-table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Type</th>
+              <th>Board / Target</th>
+              <th id="sum-th-p1">Player 1</th>
+              <th id="sum-th-p2">Opponent</th>
+              <th>Best Possible</th>
+              <th>Points</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap;">
+        <button class="btn btn-ghost" id="btn-summary-lobby">Change Format</button>
+        <button class="btn btn-gold btn-lg" id="btn-summary-rematch">Play Next Heat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODULAR JAVASCRIPT ENGINE (WORKS BOTH OVER HTTP AND FILE://)
+       ================================================================== -->
+  <script src="data/words.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/dictionary.js"></script>
+  <script src="js/letters.js"></script>
+  <script src="js/numbers.js"></script>
+  <script src="js/conundrum.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

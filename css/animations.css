@@ -1,0 +1,118 @@
+/* ==========================================================================
+   COUNTDOWN — BROADCAST ANIMATIONS, SPOTLIGHTS & MICRO-INTERACTIONS
+   ========================================================================== */
+
+@keyframes spotlightSweep {
+  0%   { transform: translateX(-35%) rotate(-12deg); opacity: 0.14; }
+  50%  { transform: translateX(35%) rotate(12deg); opacity: 0.24; }
+  100% { transform: translateX(-35%) rotate(-12deg); opacity: 0.14; }
+}
+
+@keyframes scoreBump {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.22); color: #ffffff; }
+  100% { transform: scale(1); }
+}
+
+@keyframes cardDealPop {
+  0%   { transform: translateY(-10px) scale(0.92); opacity: 0.2; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes pulseUrgent {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 67, 59, 0.55); }
+  50%      { box-shadow: 0 0 0 12px rgba(217, 67, 59, 0); }
+}
+
+@keyframes buzzFlash {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 214, 130, 0.8); }
+  50%  { box-shadow: 0 0 42px 8px rgba(245, 214, 130, 0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 214, 130, 0); }
+}
+
+@keyframes shakeInvalid {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-6px); }
+  40%      { transform: translateX(6px); }
+  60%      { transform: translateX(-4px); }
+  80%      { transform: translateX(4px); }
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Subtle overhead broadcast spotlight beam */
+.studio-spotlight {
+  position: fixed;
+  top: -120px;
+  left: 25%;
+  width: 50%;
+  height: 520px;
+  background: radial-gradient(ellipse at top, rgba(130, 180, 255, 0.18), transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  animation: spotlightSweep 16s ease-in-out infinite;
+}
+
+.studio-spotlight.celebrate {
+  background: radial-gradient(ellipse at top, rgba(245, 214, 130, 0.34), transparent 72%);
+  animation-duration: 5s;
+}
+
+.anim-score-bump {
+  animation: scoreBump 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-shake {
+  animation: shakeInvalid 0.34s ease;
+}
+
+.anim-fade-in {
+  animation: fadeSlideIn 0.28s ease forwards;
+}
+
+.anim-buzz-flash {
+  animation: buzzFlash 0.65s ease;
+}
+
+.clock-stage.warning {
+  border-radius: 50%;
+  animation: pulseUrgent 1s ease-in-out infinite;
+}
+
+/* Toast Notification Banner */
+.studio-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  padding: 10px 20px;
+  background: linear-gradient(180deg, #173a78, #0c214a);
+  border: 1px solid var(--gold-mid);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.88rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 850;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.studio-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.studio-toast.error {
+  border-color: var(--danger);
+  background: linear-gradient(180deg, #6e1c18, #3d0f0d);
+}
+
+.studio-toast.gold {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+}

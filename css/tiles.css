@@ -1,0 +1,794 @@
+/* ==========================================================================
+   COUNTDOWN — 3D FLIPPING TILES, LETTER RACK & NUMBERS SCRATCHPAD
+   ========================================================================== */
+
+/* Authentic Framed Blue Studio Board */
+.tile-board-frame {
+  background: linear-gradient(180deg, #1b386b, #0e2247 30%, #091732);
+  border: 2px solid #49689c;
+  border-radius: 14px;
+  padding: 18px 16px;
+  box-shadow:
+    inset 0 2px 14px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+/* Brushed metallic rail underneath tiles */
+.tile-rail {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 14px;
+  background: linear-gradient(180deg, rgba(4, 11, 24, 0.55), rgba(4, 11, 24, 0.25));
+  border-radius: 10px;
+  border-bottom: 4px solid #6b7f9e;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
+  min-height: 112px;
+  flex-wrap: nowrap;
+}
+
+/* 3D Tile Slot & Flipper */
+.tile-slot {
+  flex: 1;
+  max-width: 82px;
+  aspect-ratio: 0.82;
+  perspective: 900px;
+  position: relative;
+}
+
+.tile-slot.number-slot {
+  max-width: 108px;
+  aspect-ratio: 1.05;
+}
+
+.tile-card {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.22, 0.85, 0.36, 1);
+  cursor: default;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.tile-card.interactive {
+  cursor: pointer;
+}
+
+.tile-card.flipped {
+  transform: rotateY(180deg);
+}
+
+.tile-card.interactive.flipped:hover:not(:disabled) {
+  transform: rotateY(180deg) translateY(-4px);
+}
+
+.tile-card.interactive.flipped:active:not(:disabled) {
+  transform: rotateY(180deg) translateY(-1px) scale(0.97);
+}
+
+.tile-card.used {
+  opacity: 0.34;
+  transform: rotateY(180deg) scale(0.93);
+  cursor: default;
+}
+
+.tile-card.selected-num {
+  transform: rotateY(180deg) translateY(-6px) scale(1.04);
+}
+
+.tile-card.selected-num .tile-front {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px var(--gold-bright), 0 10px 22px rgba(212, 168, 67, 0.42);
+}
+
+.tile-card.highlight-word .tile-front {
+  background: linear-gradient(180deg, #d8ad49, #9c721b);
+  border-color: var(--gold-bright);
+  color: #09152b;
+}
+
+.tile-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+/* Back of Tile (Classic Dark Blue with Subtle Emblem) */
+.tile-back {
+  background: linear-gradient(160deg, var(--tile-back-top), var(--tile-back-bottom));
+  border: 2px solid rgba(74, 137, 232, 0.28);
+  box-shadow: inset 0 0 0 4px rgba(6, 18, 42, 0.65), var(--shadow-tile);
+}
+
+.tile-back::after {
+  content: 'C';
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: rgba(155, 192, 255, 0.14);
+  letter-spacing: 0.05em;
+}
+
+/* Front of Tile (Iconic Countdown Blue Card) */
+.tile-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, var(--tile-face-top), var(--tile-face-bottom));
+  border: 2px solid var(--tile-border);
+  box-shadow: var(--shadow-tile);
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+  font-weight: 800;
+  color: var(--tile-text);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.02em;
+}
+
+.tile-slot.number-slot .tile-front {
+  font-size: clamp(1.6rem, 2.7vw, 2.45rem);
+}
+
+/* Large Number Card Accent */
+.tile-card.large-num .tile-front {
+  background: linear-gradient(180deg, #215cc4, #10357f);
+  border-color: #6ea3f7;
+}
+
+/* Conundrum Board Split Marker */
+.tile-slot.conundrum-gap {
+  margin-left: 10px;
+}
+
+/* ==========================================================================
+   NUMBERS TARGET FLIP DISPLAY (MECHANICAL 3-DIGIT TARGET)
+   ========================================================================== */
+.numbers-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, rgba(7, 17, 37, 0.9), rgba(4, 11, 24, 0.96));
+  border: 1px solid rgba(212, 168, 67, 0.35);
+  border-radius: 10px;
+}
+
+.target-label-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.target-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.target-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.target-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.target-digit {
+  width: 54px;
+  height: 68px;
+  background: linear-gradient(180deg, #161f33 0%, #0b1120 49%, #060a14 51%, #111a2e 100%);
+  border: 2px solid #485b80;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 2.9rem;
+  font-weight: 800;
+  color: #fff6dc;
+  text-shadow: 0 0 12px rgba(245, 214, 130, 0.35);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.75), 0 4px 10px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.target-digit::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.target-distance-badge {
+  min-width: 112px;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--desk-inset);
+  border: 1px solid var(--glass-border);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.target-distance-badge.exact {
+  background: var(--success-bg);
+  border-color: var(--success);
+  color: #7df2b2;
+}
+
+.target-distance-badge.close {
+  background: var(--warning-bg);
+  border-color: var(--warning);
+  color: var(--gold-bright);
+}
+
+/* ==========================================================================
+   INTERACTIVE ACTION DESK (LETTERS / NUMBERS / CONUNDRUM / REVIEW)
+   ========================================================================== */
+.action-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Letters Selection Controls */
+.picker-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 6px;
+}
+
+.picker-main-btns {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.picker-big-btn {
+  min-width: 210px;
+  padding: 16px 26px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 10px;
+}
+
+.picker-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.constraint-chip {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--desk-inset);
+  border: 1px solid var(--glass-border);
+  font-weight: 600;
+}
+
+.constraint-chip.met {
+  border-color: rgba(46, 184, 114, 0.5);
+  color: #84ebb4;
+}
+
+.quick-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Letters Word Builder Tray */
+.word-builder-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.word-input-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--studio-void);
+  border: 1px solid rgba(155, 192, 255, 0.22);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.word-input-field {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  min-width: 0;
+}
+
+.word-input-field::placeholder {
+  color: rgba(118, 144, 184, 0.45);
+  letter-spacing: 0.08em;
+  font-size: 1.25rem;
+}
+
+.word-len-counter {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 6px;
+  background: rgba(20, 48, 98, 0.7);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.word-len-counter.invalid {
+  border-color: var(--danger);
+  color: #ff9c96;
+  background: var(--danger-bg);
+}
+
+.word-len-counter.nine {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  background: rgba(212, 168, 67, 0.2);
+}
+
+.builder-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.builder-left-tools,
+.builder-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.declaration-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(212, 168, 67, 0.12);
+  border: 1px solid rgba(212, 168, 67, 0.4);
+  font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   NUMBERS INTERACTIVE SCRATCHPAD
+   ========================================================================== */
+.numbers-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.num-mix-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 14px 10px;
+  background: linear-gradient(180deg, rgba(22, 54, 112, 0.9), rgba(11, 29, 64, 0.96));
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.num-mix-btn:hover {
+  border-color: var(--gold-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.num-mix-big {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.05em;
+}
+
+.num-mix-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.scratchpad-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 14px;
+}
+
+.scratch-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.operator-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.op-btn {
+  height: 50px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1b3d7d, #112854);
+  border: 1px solid rgba(155, 192, 255, 0.25);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.op-btn:hover:not(:disabled) {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, #2552a4, #173670);
+}
+
+.op-btn.active {
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold-mid));
+  color: #081224;
+  border-color: #fff0bd;
+  box-shadow: 0 0 14px rgba(212, 168, 67, 0.45);
+}
+
+.op-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.intermediate-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px;
+  background: var(--desk-inset);
+  border: 1px dashed rgba(212, 168, 67, 0.32);
+  border-radius: 8px;
+  align-items: center;
+}
+
+.inter-tile {
+  padding: 8px 14px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--inter-top), var(--inter-bottom));
+  border: 2px solid var(--inter-border);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #fffaf0;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.inter-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.inter-tile.selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 6px 16px rgba(245, 214, 130, 0.55);
+  transform: translateY(-3px) scale(1.04);
+}
+
+.inter-tile.used {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.inter-placeholder {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.equation-preview {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--studio-void);
+  border: 1px solid var(--glass-border);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--gold-bright);
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scratch-log {
+  background: var(--desk-inset);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scratch-log-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+}
+
+.steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 112px;
+}
+
+.step-item {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  padding: 6px 10px;
+  background: rgba(15, 36, 74, 0.72);
+  border-radius: 5px;
+  border-left: 3px solid var(--gold-mid);
+  color: var(--text-primary);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ==========================================================================
+   CONUNDRUM BUZZER STAGE
+   ========================================================================== */
+.conundrum-desk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.buzzer-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.buzz-btn {
+  min-width: 240px;
+  padding: 18px 34px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 2px solid #ff9d97;
+  background: linear-gradient(180deg, #e54940, #9c1f19);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(185, 36, 28, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.buzz-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(217, 67, 59, 0.65);
+}
+
+.buzz-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.buzz-btn.p2-buzz {
+  background: linear-gradient(180deg, #2b6ee0, #164091);
+  border-color: #8cb7ff;
+  box-shadow: 0 10px 26px rgba(28, 78, 173, 0.5);
+}
+
+/* ==========================================================================
+   REVIEW & DICTIONARY CORNER RESULTS PANEL
+   ========================================================================== */
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.review-card {
+  background: var(--desk-inset);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-card.winner {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(212, 168, 67, 0.14), rgba(5, 13, 28, 0.72));
+}
+
+.review-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.review-answer {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+}
+
+.review-points {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.dict-corner-box {
+  background: linear-gradient(180deg, rgba(16, 39, 82, 0.75), rgba(7, 18, 40, 0.9));
+  border: 1px solid rgba(212, 168, 67, 0.34);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.dict-corner-heading {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.word-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.word-chip {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(20, 52, 110, 0.85);
+  border: 1px solid rgba(110, 163, 247, 0.38);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.word-chip:hover {
+  border-color: var(--gold-bright);
+  background: rgba(212, 168, 67, 0.22);
+  color: var(--gold-bright);
+}
+
+.word-chip.len-9 {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(212, 168, 67, 0.28), rgba(140, 100, 24, 0.32));
+  color: var(--gold-bright);
+}
+
+.word-chip .chip-len {
+  font-size: 0.72rem;
+  opacity: 0.75;
+  margin-left: 5px;
+  font-family: var(--font-mono);
+}
+
+.solver-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.solver-step-line {
+  padding: 5px 10px;
+  background: rgba(5, 13, 28, 0.65);
+  border-radius: 5px;
+  border-left: 3px solid var(--studio-sky);
+}
+
+@media (max-width: 760px) {
+  .tile-rail {
+    gap: 5px;
+    padding: 8px 6px;
+    min-height: 78px;
+  }
+
+  .numbers-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .scratchpad-layout,
+  .review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .numbers-top-row {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
